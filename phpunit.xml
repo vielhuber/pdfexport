@@ -2,7 +2,6 @@
 <phpunit
     bootstrap="src/pdfexport.php"
     colors="true"
-    verbose="true"
     stopOnFailure="false"
 >
     <testsuites>

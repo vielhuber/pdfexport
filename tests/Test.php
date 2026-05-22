@@ -76,6 +76,7 @@ class Test extends \PHPUnit\Framework\TestCase
             $splitted_filenames = $pdf->split('tests/output.pdf', 1);
             $this->assertEquals($expected_page_count, count($splitted_filenames));
             $this->assertEquals(
+                true,
                 in_array($splitted_filenames[0], [
                     'tests/output-' .
                     str_pad('0', (int) floor(log(count($splitted_filenames), 10)) + 1, '0', STR_PAD_LEFT) .
@@ -83,15 +84,14 @@ class Test extends \PHPUnit\Framework\TestCase
                     'tests/output-' .
                     str_pad('1', (int) floor(log(count($splitted_filenames), 10)) + 1, '0', STR_PAD_LEFT) .
                     '.pdf'
-                ]),
-                true
+                ])
             );
             $this->assertEquals(
+                true,
                 in_array($splitted_filenames[$expected_page_count - 1], [
                     'tests/output-' . ($expected_page_count - 1) . '.pdf',
                     'tests/output-' . $expected_page_count . '.pdf'
-                ]),
-                true
+                ])
             );
             $dir = new DirectoryIterator('tests/');
             $split_count = 0;
@@ -107,19 +107,19 @@ class Test extends \PHPUnit\Framework\TestCase
             $pdf->add('<!DOCTYPE html><html><body><div style="height:8000px;"></div></body></html>')
                 ->limit(2)
                 ->save('tests/output.pdf');
-            $this->assertEquals($pdf->count('tests/output.pdf'), 2);
+            $this->assertEquals(2, $pdf->count('tests/output.pdf'));
 
             $pdf = new pdfexport();
             $pdf->add('<!DOCTYPE html><html><body><div>Cool!</div></body></html>')
                 ->setStandard('PDF/A')
                 ->save('tests/output.pdf');
-            $this->assertEquals($pdf->count('tests/output.pdf'), 1);
+            $this->assertEquals(1, $pdf->count('tests/output.pdf'));
 
             $pdf = new pdfexport();
             $pdf->add('<!DOCTYPE html><html><body><div>Cool!</div></body></html>')
                 ->stamp('tests/watermark.pdf')
                 ->save('tests/output.pdf');
-            $this->assertEquals($pdf->count('tests/output.pdf'), 1);
+            $this->assertEquals(1, $pdf->count('tests/output.pdf'));
 
             $pdf = new pdfexport();
             $pdf->add('<!DOCTYPE html><html><body><div>Cool!</div></body></html>')
@@ -140,19 +140,19 @@ class Test extends \PHPUnit\Framework\TestCase
                 $pdf->save('tests/output.pdf');
                 $this->assertEquals(true, false);
             } catch (\Exception $e) {
-                $this->assertEquals($e->getMessage(), 'content missing');
+                $this->assertEquals('content missing', $e->getMessage());
             }
 
             // form fields
-            $this->assertEquals($pdf->getFormFields('tests/file.pdf'), [
+            $this->assertEquals([
                 ['name' => 'placeholder1', 'type' => 'Text'],
                 ['name' => 'placeholder2', 'type' => 'Text']
-            ]);
-            $this->assertEquals($pdf->hasFormField('tests/file.pdf', 'placeholder1'), true);
-            $this->assertEquals($pdf->hasFormField('tests/file.pdf', 'placeholder2'), true);
-            $this->assertEquals($pdf->hasFormField('tests/file.pdf', 'placeholder3'), false);
-            $this->assertEquals($pdf->getFormFields('tests/watermark.pdf'), []);
-            $this->assertEquals($pdf->hasFormField('tests/watermark.pdf', 'placeholder1'), false);
+            ], $pdf->getFormFields('tests/file.pdf'));
+            $this->assertEquals(true, $pdf->hasFormField('tests/file.pdf', 'placeholder1'));
+            $this->assertEquals(true, $pdf->hasFormField('tests/file.pdf', 'placeholder2'));
+            $this->assertEquals(false, $pdf->hasFormField('tests/file.pdf', 'placeholder3'));
+            $this->assertEquals([], $pdf->getFormFields('tests/watermark.pdf'));
+            $this->assertEquals(false, $pdf->hasFormField('tests/watermark.pdf', 'placeholder1'));
 
             fwrite(
                 STDERR,
