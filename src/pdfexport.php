@@ -332,14 +332,14 @@ class pdfexport
             throw new \Exception('content missing');
         }
 
-        $this->exec('pdftk', implode(' ', $files) . ' cat output ' . $this->filename('pdf', 'final'));
+        $this->exec('pdftk', implode(' ', array_map([$this, 'arg'], $files)) . ' cat output ' . $this->arg($this->filename('pdf', 'final')));
 
         // limit
         if (array_key_exists('limit', $this->settings)) {
             $target = $this->filename('pdf', 'final');
             $source = $this->filename('pdf');
             copy($target, $source);
-            $this->exec('cpdf', $source . ' 1-' . $this->settings['limit'] . ' -o ' . $target);
+            $this->exec('cpdf', $this->arg($source) . ' 1-' . (int) $this->settings['limit'] . ' -o ' . $this->arg($target));
         }
 
         // stamp
@@ -347,7 +347,7 @@ class pdfexport
             $target = $this->filename('pdf', 'final');
             $source = $this->filename('pdf');
             copy($target, $source);
-            $this->exec('pdftk', $source . ' stamp ' . $this->settings['stamp'] . ' output ' . $target);
+            $this->exec('pdftk', $this->arg($source) . ' stamp ' . $this->arg($this->settings['stamp']) . ' output ' . $this->arg($target));
         }
 
         // standard
@@ -357,10 +357,10 @@ class pdfexport
             copy($target, $source);
             $this->exec(
                 'ghostscript',
-                '-dPDFA -dBATCH -dNOPAUSE -sProcessColorModel=DeviceCMYK -sDEVICE=pdfwrite -dPDFACompatibilityPolicy=1 -sOutputFile=' .
-                    $target .
+                '-dPDFA -dBATCH -dNOPAUSE -sProcessColorModel=DeviceCMYK -sDEVICE=pdfwrite -dPDFACompatibilityPolicy=1 ' .
+                    $this->arg('-sOutputFile=' . $target) .
                     ' ' .
-                    $source
+                    $this->arg($source)
             );
         }
 
@@ -382,7 +382,12 @@ class pdfexport
             }
             $this->exec(
                 'pdftk',
-                $source . ' output ' . $target . ' owner_pw "' . md5(uniqid((string) mt_rand(), true)) . '"' . $allow
+                $this->arg($source) .
+                    ' output ' .
+                    $this->arg($target) .
+                    ' owner_pw ' .
+                    $this->arg(md5(uniqid((string) mt_rand(), true))) .
+                    $allow
             );
         }
     }
@@ -435,11 +440,11 @@ class pdfexport
             file_put_contents($this->filename('fdf', $pointer), mb_convert_encoding($fdf, 'ISO-8859-1', 'UTF-8'));
             $this->exec(
                 'pdftk',
-                $current['filename'] .
+                $this->arg($current['filename']) .
                     ' fill_form ' .
-                    $this->filename('fdf', $pointer) .
+                    $this->arg($this->filename('fdf', $pointer)) .
                     ' output ' .
-                    $this->filename('pdf', $pointer) .
+                    $this->arg($this->filename('pdf', $pointer)) .
                     ' flatten'
             );
             $files[] = $this->filename('pdf', $pointer);
@@ -607,17 +612,16 @@ class pdfexport
             if ($current['grayscale']['type'] === 'vector') {
                 $this->exec(
                     'ghostscript',
-                    '-sOutputFile=' .
-                        $target .
+                    $this->arg('-sOutputFile=' . $target) .
                         ' -sDEVICE=pdfwrite -sColorConversionStrategy=Gray -dProcessColorModel=/DeviceGray -dCompatibilityLevel=1.4 -dAutoRotatePages=/None -dNOPAUSE -dBATCH ' .
-                        $source
+                        $this->arg($source)
                 );
             } elseif ($current['grayscale']['type'] === 'pixel') {
                 $quality = $current['grayscale']['quality'];
                 $density = 72 + (300 - 72) * ($quality / 100);
                 $this->exec(
                     'imagemagick',
-                    '-density ' . $density . ' ' . $source . ' -colorspace sRGB -colorspace GRAY ' . $target
+                    '-density ' . (float) $density . ' ' . $this->arg($source) . ' -colorspace sRGB -colorspace GRAY ' . $this->arg($target)
                 );
             }
         }
@@ -632,26 +636,24 @@ class pdfexport
         if (!in_array($program, ['wkhtmltopdf', 'pdftk', 'ghostscript', 'imagemagick', 'cpdf'])) {
             throw new \Exception('unknown program');
         }
-        $run = '"';
         if (isset($_ENV[mb_strtoupper($program)]) && $_ENV[mb_strtoupper($program)] != '') {
-            $run .= str_replace('"', '', $_ENV[mb_strtoupper($program)]);
+            $run = $this->arg(str_replace('"', '', $_ENV[mb_strtoupper($program)]));
         } else {
-            $run .= [
+            $run = $this->arg([
                 'wkhtmltopdf' => 'wkhtmltopdf',
                 'pdftk' => 'pdftk',
                 'ghostscript' => 'gs',
                 'imagemagick' => 'convert',
                 'cpdf' => 'cpdf'
-            ][$program];
+            ][$program]);
         }
-        $run .= '"';
         $run .= ' ';
         // wkhtmltopdf provides a way to insert long commands via txt file
         if ($program === 'wkhtmltopdf') {
             // replace backslash with forward slash
             $command = str_replace('\\', '/', $command);
             file_put_contents($this->filename('txt', 'command'), $command);
-            $command = '--read-args-from-stdin < ' . $this->filename('txt', 'command');
+            $command = '--read-args-from-stdin < ' . $this->arg($this->filename('txt', 'command'));
         }
         // suppress output on certain programs
         if (
@@ -665,6 +667,11 @@ class pdfexport
         $this->log($run);
         $ret = shell_exec($run);
         return $ret;
+    }
+
+    private function arg(string|int|float $value): string
+    {
+        return escapeshellarg((string) $value);
     }
 
     private function log(string $str): void
@@ -724,7 +731,7 @@ class pdfexport
         }
         $pages = $this->exec(
             'pdftk',
-            $filename . ' dump_data | ' . ($this->os() === 'windows' ? 'findstr' : 'grep') . ' NumberOfPages'
+            $this->arg($filename) . ' dump_data | ' . ($this->os() === 'windows' ? 'findstr' : 'grep') . ' NumberOfPages'
         );
         $pages = preg_replace('/[^0-9,.]/', '', $pages);
         $pages = intval($pages);
@@ -740,7 +747,7 @@ class pdfexport
             throw new \Exception('file does not exist');
         }
         $return = [];
-        $fields = $this->exec('pdftk', $filename . ' dump_data_fields');
+        $fields = $this->exec('pdftk', $this->arg($filename) . ' dump_data_fields');
         if ($fields === null || empty($fields) || trim($fields) == '') {
             return $return;
         }
@@ -794,13 +801,16 @@ class pdfexport
         $this->exec(
             'cpdf',
             '-split ' .
-                $filename .
+                $this->arg($filename) .
                 ' -o ' .
-                str_replace('.pdf', '', $filename) .
-                '-' .
-                str_repeat('%', (int) floor(log($count, 10)) + 1) .
-                '.pdf -chunk ' .
-                $chunksize
+                $this->arg(
+                    str_replace('.pdf', '', $filename) .
+                        '-' .
+                        str_repeat('%', (int) floor(log($count, 10)) + 1) .
+                        '.pdf'
+                ) .
+                ' -chunk ' .
+                (int) $chunksize
         );
         $filenames = [];
         // sometimes cpdf starts at 0
