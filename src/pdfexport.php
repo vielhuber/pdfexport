@@ -426,9 +426,9 @@ class pdfexport
             foreach ($current['data'] as $data__key => $data__value) {
                 $fdf[] =
                     '<</T(' .
-                    str_replace(')', '\)', str_replace('(', '\(', $data__key)) .
+                    strtr((string) $data__key, ['\\' => '\\\\', '(' => '\\(', ')' => '\\)']) .
                     ')/V(' .
-                    str_replace(')', '\)', str_replace('(', '\(', $data__value)) .
+                    strtr((string) $data__value, ['\\' => '\\\\', '(' => '\\(', ')' => '\\)']) .
                     ')>>';
             }
             $fdf[] = '] >> >>';

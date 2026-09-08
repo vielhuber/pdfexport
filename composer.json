@@ -1,7 +1,10 @@
 {
     "name": "vielhuber/pdfexport",
     "description": "Collection of useful shorthand string related functions in php.",
-    "require": { "php": ">=7.4" },
+    "require": {
+        "php": ">=8.1",
+        "ext-mbstring": "*"
+    },
     "license": "MIT",
     "autoload": {
         "psr-4": {
