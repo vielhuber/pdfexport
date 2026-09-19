@@ -270,7 +270,7 @@ class pdfexport
         return $this;
     }
 
-    public function download(?string $filename = null): void
+    public function download(?string $filename = null): never
     {
         $this->process();
         if ($filename === null) {
