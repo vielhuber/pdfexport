@@ -28,11 +28,11 @@ jobs:
             - name: Libraries
               run: |
                   sudo apt-get update
-                  sudo apt-get install -y pdftk wkhtmltopdf ghostscript
+                  sudo apt-get install -y pdftk ghostscript
 
                   # imagemagick
                   sudo apt-get install -y imagemagick
-                  sudo sed -i '/disable ghostscript format types/,+6d' /etc/ImageMagick-6/policy.xml
+                  sudo sed -i '/<\/policymap>/i\  <policy domain="coder" rights="read|write" pattern="PDF" />' /etc/ImageMagick-*/policy.xml
 
                   # cpdf
                   cd /opt/
@@ -46,7 +46,7 @@ jobs:
                   mkdir dl
                   cd dl
                   wget https://github.com/wkhtmltopdf/packaging/releases/download/0.12.6.1-2/wkhtmltox_0.12.6.1-2.jammy_amd64.deb
-                  sudo dpkg -i wkhtmltox_0.12.6.1-2.jammy_amd64.deb
+                  sudo apt-get install -y ./wkhtmltox_0.12.6.1-2.jammy_amd64.deb
                   sudo fc-cache -f -v
               shell: bash
 
