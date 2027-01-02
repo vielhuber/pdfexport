@@ -4,5 +4,5 @@
         "prettier": ">=3",
         "prettier-plugin-sh": "^0.21.0"
     },
-    "version": "1.6.2"
+    "version": "1.6.3"
 }
